@@ -1,12 +1,16 @@
+"""Re-run inference-only evaluation on experiment 3's best checkpoints to print the
+per-condition mention-precision diagnostics (candidate-stage and post-pruning-stage
+hit rates) that run.py's evaluate() did not yet log when those runs originally trained.
+official=False skips the slow external CorefUD scorer, so the MUC/B3/CEAFe/CoNLL scores
+already known from the original runs are untouched; this only adds the extra logging.
+"""
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from run import Runner
 
-# (config_name, best checkpoint suffix), recovered from each condition's training
-# log ("**********Best model evaluation**********" block). Post-pruning recall from
-# these checkpoints was cross-checked against experiment-results/experiment3/
-# experiment3-results.md and matches exactly, confirming these are the right ones.
+# (config_name, best checkpoint suffix) for each experiment 3 condition, recovered from
+# that condition's own training log at its "**********Best model evaluation**********" marker.
 CONDITIONS = [
     ("train_exp3_base", "Aug23_11-28-31_108000"),
     ("train_exp3_width_small", "Aug24_16-01-21_49000"),

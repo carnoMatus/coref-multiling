@@ -1,3 +1,12 @@
+"""Gold mention length distribution, in mBERT subtokens, used to pick experiment 3's
+max_span_width conditions. `clusters` in the preprocessed .jsonlines already stores
+mention spans in subtoken coordinates -- the same unit max_span_width operates on in
+model.py -- so reading them straight from there needs no re-tokenization and matches
+exactly what the model sees. Reports, for a range of candidate widths, what fraction of
+gold mentions on the training set each width would cover.
+
+Run: python analysis/analyze_span_width.py
+"""
 import json
 
 PATH = "./data/UD/CorefUD-1.4-public/data/CorefUD_Czech-PDT/cs_pdt-corefud-train.512.jsonlines"
@@ -12,7 +21,7 @@ for line in open(PATH):
 lengths.sort()
 n = len(lengths)
 print(f"Total gold mentions: {n}")
-for p in [50, 75, 90, 95, 97, 99, 99.5, 100]:
+for p in [10, 25, 50, 75, 90, 95, 97, 99, 99.5, 100]:
     idx = min(n - 1, int(n * p / 100))
     print(f"  p{p}: {lengths[idx]} subtokens")
 

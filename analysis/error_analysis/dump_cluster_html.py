@@ -4,10 +4,10 @@ colour-highlighted, one colour per cluster, within running readable text.
 Clusters are coloured per document, not globally -- colour only needs to
 disambiguate clusters within the document a reader is looking at. But a
 document's cluster count (median ~20, up to 200+ in this corpus) exceeds the
-~8 hues that stay reliably distinguishable by eye (see the dataviz skill's
-categorical-palette limit), so beyond the first 8 clusters per document,
-colours repeat and every highlighted mention also gets a small printed index
-number as a second, unambiguous encoding of which cluster it belongs to.
+~8 hues a reader can reliably tell apart at a glance, so beyond the first 8
+clusters per document, colours repeat and every highlighted mention also gets
+a small printed index number as a second, unambiguous encoding of which
+cluster it belongs to.
 
 Source of truth for clusters is the same gold `clusters` field the model is
 trained/evaluated against (the .jsonlines files), matching what
@@ -15,7 +15,7 @@ error_analysis.py calls "gold" -- not the raw CoNLL-U, which also encodes
 bridging relations that aren't part of these flat identity clusters.
 
 Usage (from the repo root):
-    python debug/error_analysis/dump_cluster_html.py train_exp3_base --out clusters.html
+    python analysis/error_analysis/dump_cluster_html.py train_exp3_base --out clusters.html
 """
 import argparse
 import html
@@ -51,11 +51,15 @@ body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width:
 .doc h3 { color: #52514e; font-size: 0.95em; font-weight: 600; }
 .doc h3 a { color: inherit; text-decoration: none; }
 mark { border-radius: 3px; padding: 0 2px 2px 2px; color: #0b0b0b; border-bottom: 2px solid; }
+.elided { color: #bbb; }
+mark .elided { color: rgba(0, 0, 0, 0.4); }
 sub.cid { font-size: 0.65em; color: #52514e; margin-left: 1px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body { color: #f0efec; background: #1a1a19; }
   :root:not([data-theme="light"]) .doc h3 { color: #c3c2b7; }
   :root:not([data-theme="light"]) mark { color: #0b0b0b; }
+  :root:not([data-theme="light"]) .elided { color: #666; }
+  :root:not([data-theme="light"]) mark .elided { color: #ccc; }
 }
 """
 
@@ -77,26 +81,6 @@ def kept_spans(clusters):
         kept.append((s, e, ci))
         occupied_until = e
     return kept
-
-
-def elided_word_spans(subtoken_map, word_flags):
-    """One (start, end) subtoken span per distinct pro-drop (empty-node) WORD in the
-    document -- not just ones that happen to be gold mentions -- so e.g. generic "pro
-    někoho" reconstructions get the same "(...)" treatment as dump_readable_text.py,
-    wherever they appear, not only inside a coreference cluster highlight."""
-    spans = []
-    i, n = 0, len(subtoken_map)
-    while i < n:
-        if word_flags[subtoken_map[i]]:
-            j = i
-            word = subtoken_map[i]
-            while j < n and subtoken_map[j] == word:
-                j += 1
-            spans.append((i, j - 1))
-            i = j
-        else:
-            i += 1
-    return spans
 
 
 def strip_special_tokens(tokens, subtoken_map, clusters, special_tokens):
@@ -128,39 +112,21 @@ def render_doc(tokenizer, example, word_flags, dark=False):
     full_text = tokenizer.convert_tokens_to_string(tokens)
     palette = PALETTE_DARK if dark else PALETTE
 
-    cluster_spans = kept_spans(clusters)
-
-    def overlaps_a_cluster(s, e):
-        return any(s <= ce and cs <= e for cs, ce, _ in cluster_spans)
-
-    # Pro-drop words already covered by a cluster highlight get bracketed there instead
-    # (see below); this only adds the ones that aren't part of any coreference cluster.
-    plain_elided = [(s, e) for s, e in elided_word_spans(subtoken_map, word_flags)
-                    if not overlaps_a_cluster(s, e)]
-
-    events = sorted([(s, e, ci) for s, e, ci in cluster_spans] +
-                     [(s, e, None) for s, e in plain_elided], key=lambda x: (x[0], x[1]))
+    elided = prodrop.elided_char_ranges(tokenizer, tokens, full_text, subtoken_map, word_flags)
 
     out = []
     cursor = 0
-    search_from = 0
-    for s, e, ci in events:
-        span_text = tokenizer.convert_tokens_to_string(tokens[s:e + 1])
-        idx = full_text.find(span_text, search_from)
-        if idx == -1:
+    for s, e, ci in kept_spans(clusters):
+        chars = prodrop.locate(tokenizer, tokens, full_text, s, e)
+        if chars is None:
             continue  # couldn't locate it; skip rather than mis-highlight
-        out.append(html.escape(full_text[cursor:idx]))
-        display_text = prodrop.bracket_if_elided(span_text, subtoken_map, word_flags, s, e)
-        if ci is None:
-            out.append(html.escape(display_text))
-        else:
-            color = palette[ci % len(palette)]
-            border = BORDER_STYLES[(ci // len(palette)) % len(BORDER_STYLES)]
-            out.append(f'<mark style="background:{color}55;border-bottom-style:{border};border-color:{color}">'
-                        f'{html.escape(display_text)}<sub class="cid">{ci + 1}</sub></mark>')
-        cursor = idx + len(span_text)
-        search_from = cursor
-    out.append(html.escape(full_text[cursor:]))
+        out.append(prodrop.grey_html(full_text, cursor, chars[0], elided))
+        color = palette[ci % len(palette)]
+        border = BORDER_STYLES[(ci // len(palette)) % len(BORDER_STYLES)]
+        out.append(f'<mark style="background:{color}55;border-bottom-style:{border};border-color:{color}">'
+                    f'{prodrop.grey_html(full_text, *chars, elided)}<sub class="cid">{ci + 1}</sub></mark>')
+        cursor = chars[1]
+    out.append(prodrop.grey_html(full_text, cursor, len(full_text), elided))
     return ''.join(out)
 
 

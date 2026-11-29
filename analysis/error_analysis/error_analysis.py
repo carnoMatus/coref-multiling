@@ -16,9 +16,8 @@ import sys
 from collections import defaultdict
 from os.path import join
 
-# This tool lives two levels under the repo root but needs run.py/tensorize.py/
-# util.py, the core training modules, which only resolve if the root is on
-# sys.path -- Python otherwise only looks in this script's own directory.
+# This script sits two levels under the repo root but needs the core training modules,
+# which only resolve if the root is on sys.path.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
 import torch
@@ -73,7 +72,7 @@ def classify(span, predicted_antecedent, span_to_cluster, non_anaphoric):
     return 'correct' if antecedent_cluster == gold_cluster else 'wrong_link'
 
 
-def run_error_analysis(config_name, saved_suffix, gpu_id, doc_keys=None, max_errors=None, total_errors=None,
+def run_error_analysis(config_name, saved_suffix, gpu_id, max_errors=None, total_errors=None,
                         top_k=10, out_path=None, seed=0):
     runner = Runner(config_name, gpu_id)
     conf = runner.config
@@ -87,10 +86,6 @@ def run_error_analysis(config_name, saved_suffix, gpu_id, doc_keys=None, max_err
     doc_word_flags = prodrop.load_empty_word_flags(conf['conll_pred_path'])
     tokenizer = AutoTokenizer.from_pretrained(conf['bert_tokenizer_name'])
 
-    if doc_keys:
-        wanted = set(doc_keys)
-        examples_dev = [(k, e) for k, e in examples_dev if k in wanted]
-
     max_sentences = conf['max_training_sentences'] if 'max_pred_sentences' not in conf else conf['max_pred_sentences']
     tensorizer = Tensorizer(conf)
 
@@ -103,9 +98,12 @@ def run_error_analysis(config_name, saved_suffix, gpu_id, doc_keys=None, max_err
         span_to_cluster, non_anaphoric = gold_cluster_lookup(gold_clusters)
         tokens, subtoken_map, _ = doc_data[doc_key]
         word_flags = doc_word_flags[doc_key]
-        text_of = lambda s, e: prodrop.bracket_if_elided(
-            tokenizer.convert_tokens_to_string(tokens[s:e + 1]), subtoken_map, word_flags, s, e)
-        elided_of = lambda s, e: prodrop.span_is_elided(subtoken_map, word_flags, s, e)
+
+        def describe(span):
+            start, end = span
+            return {'text': tokenizer.convert_tokens_to_string(tokens[start:end + 1]),
+                    'span': [start, end],
+                    'is_elided': prodrop.span_is_elided(subtoken_map, word_flags, start, end)}
 
         tensor_example = tensor_example[:7]  # strip gold; inference only
         num_sentences = tensor_example[0].shape[0]
@@ -138,11 +136,12 @@ def run_error_analysis(config_name, saved_suffix, gpu_id, doc_keys=None, max_err
                 # antecedent_scores[i][0] is a fixed zero baseline for "no antecedent" (model.py
                 # hard-codes it via torch.cat([zeros(...), top_pairwise_scores])); it has no span
                 # of its own, so it's added separately rather than zipped with antecedent_idx.
-                candidates = [(spans[idx], text_of(*spans[idx]), score)
+                candidates = [{**describe(spans[idx]), 'score': score}
                               for idx, score in zip(antecedent_idx[i], antecedent_scores[i][1:])
                               if score != float('-inf')]
-                candidates.append((None, 'Ø (no antecedent)', antecedent_scores[i][0]))
-                candidates.sort(key=lambda t: t[2], reverse=True)
+                candidates.append({'text': 'Ø (no antecedent)', 'span': None, 'is_elided': False,
+                                   'score': antecedent_scores[i][0]})
+                candidates.sort(key=lambda c: c['score'], reverse=True)
 
                 gold_cluster_id = span_to_cluster[span]
                 gold_antecedents = [m for m, c in span_to_cluster.items()
@@ -151,18 +150,11 @@ def run_error_analysis(config_name, saved_suffix, gpu_id, doc_keys=None, max_err
                 errors[outcome].append({
                     'id': next_id,
                     'doc_key': doc_key,
-                    'mention': text_of(*span),
-                    'mention_span': list(span),
-                    'mention_is_elided': elided_of(*span),
-                    'predicted_antecedent': text_of(*predicted_antecedent) if predicted_antecedent else None,
-                    'predicted_antecedent_span': list(predicted_antecedent) if predicted_antecedent else None,
-                    'predicted_antecedent_is_elided': elided_of(*predicted_antecedent) if predicted_antecedent else None,
+                    'mention': describe(span),
+                    'predicted_antecedent': describe(predicted_antecedent) if predicted_antecedent else None,
                     'predicted_score': best_score,
-                    'gold_antecedents': [text_of(*m) for m in gold_antecedents],
-                    'gold_antecedent_spans': [list(m) for m in gold_antecedents],
-                    'gold_antecedent_is_elided': [elided_of(*m) for m in gold_antecedents],
-                    'ranking': [{'candidate': text, 'span': list(cand_span) if cand_span else None, 'score': score}
-                                for cand_span, text, score in candidates[:top_k]],
+                    'gold_antecedents': [describe(m) for m in gold_antecedents],
+                    'ranking': candidates[:top_k],
                 })
                 next_id += 1
 
@@ -202,7 +194,6 @@ if __name__ == '__main__':
     parser.add_argument('config_name')
     parser.add_argument('saved_suffix')
     parser.add_argument('gpu_id', type=int)
-    parser.add_argument('--doc-keys', help='comma-separated doc_keys to restrict to')
     sampling = parser.add_mutually_exclusive_group()
     sampling.add_argument('--max-errors', type=int,
                            help='cap EACH error category independently to this many cases '
@@ -217,7 +208,6 @@ if __name__ == '__main__':
 
     run_error_analysis(
         args.config_name, args.saved_suffix, args.gpu_id,
-        doc_keys=args.doc_keys.split(',') if args.doc_keys else None,
         max_errors=args.max_errors,
         total_errors=args.total_errors,
         top_k=args.top_k,
