@@ -4,6 +4,12 @@ For each error case, shows the mention, predicted antecedent and nearest gold
 antecedent as one continuous passage, plus a score bar for the ranked candidate list. Pro-drop
 (elided) words are grey. Pure post-processing of the JSON; does not touch the
 trained model or re-run inference.
+
+Thesis: Qualitative Error Analysis; the screenshots in the appendix.
+Run (from the repo root):
+    python analysis/error_analysis/visualize_errors.py <error_json> <config_name> [--outcomes ...] [--limit N] [--out FILE]
+Reads:  the JSON from error_analysis.py and the dev data of the same config.
+Writes: one HTML page (next to the JSON by default).
 """
 import argparse
 import html
@@ -71,6 +77,7 @@ def snap_to_word_boundary(subtoken_map, start, end):
 
 
 def render_text(text, is_elided):
+    """Escape text for HTML; grey it out if it is an elided (pro-drop) word."""
     text = html.escape(text)
     return f'<span class="elided">{text}</span>' if is_elided else text
 
@@ -131,6 +138,7 @@ def render_chunk(tokenizer, tokens, start, end, spans_with_labels, subtoken_map,
 
 
 def render_passage(tokenizer, tokens, spans_with_labels, context, max_gap, subtoken_map, sentence_map, word_flags):
+    """HTML of the mention and its antecedents as one passage, with a marker where text is omitted."""
     chunks = build_chunks(spans_with_labels, len(tokens), context, max_gap, subtoken_map)
     pieces = []
     n = len(chunks)
@@ -151,6 +159,7 @@ def render_passage(tokenizer, tokens, spans_with_labels, context, max_gap, subto
 
 
 def render_ranking(ranking, predicted_span, gold_spans):
+    """HTML score bars of the ranked antecedent candidates (predicted, gold and no-antecedent marked)."""
     scores = [c['score'] for c in ranking]
     lo, hi = min(scores), max(scores)
     spread = hi - lo if hi > lo else 1.0
@@ -170,6 +179,7 @@ def render_ranking(ranking, predicted_span, gold_spans):
 
 
 def render_case(tokenizer, case, outcome, tokens, context, max_gap, subtoken_map, sentence_map, word_flags):
+    """HTML card of one error case: caption, highlighted passage and candidate ranking."""
     predicted = case['predicted_antecedent']
     gold = case['gold_antecedents']
     predicted_span = tuple(predicted['span']) if predicted else None
@@ -205,6 +215,7 @@ def render_case(tokenizer, case, outcome, tokens, context, max_gap, subtoken_map
 
 
 def visualize(error_json_path, config_name, outcomes=None, limit=10, context=15, max_gap=60, out_path=None):
+    """Read the JSON from error_analysis.py and write the HTML page of its error cases."""
     with open(error_json_path, encoding='utf-8') as f:
         data = json.load(f)
 

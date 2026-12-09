@@ -1,10 +1,14 @@
-"""Gold sentence length distribution, in mBERT subtokens, used to pick experiment 3's
-context_window_subtokens / max_segment_len conditions (see experiment3-numeric-value-
-selection.md). Lengths come from grouping `sentence_map` entries per document; note the
+"""Gold sentence length distribution of Czech-PDT (train), in mBERT subtokens.
+
+Used to pick the context padding sizes (context_window_subtokens / max_segment_len) of
+Experiment 3. Lengths come from grouping `sentence_map` entries per document; note the
 doc-final [SEP] gets its own sentence_map id, contributing a length-1 pseudo-sentence
 per document.
 
-Run: python analysis/analyze_sentence_len.py
+Thesis: Experiment 3, table of gold mention and sentence length percentiles.
+Run (from the repo root): python analysis/analyze_sentence_len.py
+Reads:  the preprocessed Czech-PDT train .jsonlines file (PATH below).
+Writes: nothing; prints the percentiles and the mean to the console.
 """
 import json
 from collections import Counter

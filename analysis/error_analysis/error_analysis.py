@@ -7,6 +7,14 @@ wrong_link (linked to the wrong antecedent). Mentions the model predicted that
 are not gold mentions at all (pure mention-detection false positives) are out
 of scope here; this only explains linking decisions on spans gold agrees are
 mentions.
+
+Thesis: Qualitative Error Analysis (the sampled errors of the baseline and the final configuration).
+Run (from the repo root):
+    python analysis/error_analysis/error_analysis.py <config_name> <saved_suffix> <gpu_id> [--total-errors N] [--out FILE]
+    <saved_suffix> is the part of the checkpoint name between "model_" and ".bin".
+Reads:  the checkpoint of the config and its preprocessed dev data.
+Writes: a JSON file with the error counts and the sampled errors, which
+        visualize_errors.py turns into an HTML page.
 """
 import argparse
 import json
@@ -60,6 +68,7 @@ def apportion(counts, total):
 
 
 def classify(span, predicted_antecedent, span_to_cluster, non_anaphoric):
+    """'correct', 'false_new', 'false_link' or 'wrong_link' for a gold mention; None if span is not one."""
     gold_cluster = span_to_cluster.get(span, 0)
     if gold_cluster == 0:
         return None  # not a gold mention; out of scope
@@ -74,6 +83,8 @@ def classify(span, predicted_antecedent, span_to_cluster, non_anaphoric):
 
 def run_error_analysis(config_name, saved_suffix, gpu_id, max_errors=None, total_errors=None,
                         top_k=10, out_path=None, seed=0):
+    """Run inference on the dev set, classify every gold mention and save a sample of the
+    errors, each with its ranked antecedent candidates, to a JSON file."""
     runner = Runner(config_name, gpu_id)
     conf = runner.config
     model = runner.initialize_model(saved_suffix)
@@ -100,6 +111,7 @@ def run_error_analysis(config_name, saved_suffix, gpu_id, max_errors=None, total
         word_flags = doc_word_flags[doc_key]
 
         def describe(span):
+            """Text, span and elision flag of a span, as stored in the JSON."""
             start, end = span
             return {'text': tokenizer.convert_tokens_to_string(tokens[start:end + 1]),
                     'span': [start, end],

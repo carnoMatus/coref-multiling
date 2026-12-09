@@ -7,6 +7,8 @@ the BERT token sequence exactly like any other word (see its `word = node.form`
 loop over `udapi_document.nodes_and_empty`), with nothing in the .jsonlines
 output distinguishing it -- so telling a real written word from a
 reconstructed one requires cross-referencing the raw .conllu.
+
+Used by: error_analysis.py, visualize_errors.py, dump_cluster_html.py (not run directly).
 """
 import html
 

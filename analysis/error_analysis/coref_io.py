@@ -4,6 +4,8 @@ No model/training dependency (no torch, no run.Runner) -- importing this from
 a display-only tool like visualize_errors.py or dump_cluster_html.py must
 never drag in the GPU/training stack the way importing error_analysis.py
 itself would.
+
+Used by: error_analysis.py, visualize_errors.py, dump_cluster_html.py (not run directly).
 """
 import itertools
 import json
@@ -11,10 +13,12 @@ from os.path import join
 
 
 def jsonl_path(data_dir, language, max_seg_len, split='dev'):
+    """Path of the preprocessed .jsonlines file of a split."""
     return join(data_dir, f'{language}-{split}.{max_seg_len}.jsonlines')
 
 
 def load_jsonl(path):
+    """Read a .jsonlines file into a list of dicts."""
     with open(path, encoding='utf-8') as f:
         return [json.loads(line) for line in f]
 

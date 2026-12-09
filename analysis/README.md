@@ -1,0 +1,46 @@
+# Analysis scripts
+
+Scripts written for the thesis *Span-Based Coreference Resolution for the Czech Language*.
+They support the experiments and the error analysis; none of them is needed to train a model.
+
+All commands are run **from the repository root**.
+
+| Script | What it does | Thesis |
+|---|---|---|
+| `analyze_span_width.py` | Gold mention length percentiles and how many mentions each `max_span_width` covers | Experiment 3, length percentiles table |
+| `analyze_sentence_len.py` | Gold sentence length percentiles | Experiment 3, length percentiles table |
+| `exp3_precision_rerun.py` | Re-runs the Experiment 3 checkpoints to print mention recall and precision after pruning | Experiment 3 results |
+| `error_analysis/error_analysis.py` | Classifies every gold mention of the dev set (correct, false new, false link, wrong link) and saves a sample of the errors with their ranked antecedent candidates as JSON | Qualitative Error Analysis |
+| `error_analysis/visualize_errors.py` | Turns that JSON into an HTML page with highlighted mentions and score bars | Qualitative Error Analysis, appendix screenshots |
+| `error_analysis/dump_cluster_html.py` | Renders a whole corpus as HTML with the gold clusters highlighted | Supporting tool, no reported result |
+| `predict.py` | Predicts coreference for a raw `.conllu` file with a trained checkpoint | Utility, no reported result |
+| `error_analysis/coref_io.py`, `error_analysis/prodrop.py` | Helpers used by the error-analysis scripts | Not run directly |
+
+## Typical use
+
+Error analysis, in two steps:
+
+```
+python analysis/error_analysis/error_analysis.py <config_name> <saved_suffix> <gpu_id> --total-errors 100 --out errors.json
+python analysis/error_analysis/visualize_errors.py errors.json <config_name> --out errors.html
+```
+
+The Experiment 3 analyses:
+
+```
+python analysis/analyze_span_width.py
+python analysis/analyze_sentence_len.py
+python analysis/exp3_precision_rerun.py <gpu_id>
+```
+
+Arguments used by several scripts:
+
+* `config_name`: a configuration name from `experiments.conf`.
+* `saved_suffix`: the part of a checkpoint name between `model_` and `.bin`.
+* `gpu_id`: index of the GPU to use.
+
+## What the scripts need
+
+* **Code from the baseline system.** The scripts import `run.py`, `tensorize.py`, `preprocess.py`, `util.py` and `udapi_io.py` from the repository root. They come from the baseline system (see the README in the root) and are not part of this folder, so the scripts do not run without them.
+* **Python packages.** Those of `requirements.txt` in the root, plus `udapi`.
+* **Data and checkpoints, not included in the repository.** The scripts read the preprocessed CorefUD 1.4 data under `data_dir` (set in `experiments.conf`) and trained checkpoints. `exp3_precision_rerun.py` lists the exact checkpoints of the Experiment 3 runs in its `CONDITIONS`, so it can only be re-run with those files.

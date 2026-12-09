@@ -2,6 +2,13 @@
 Entity= annotations needed) and write out a .conllu with predicted coreference
 entities. Unlike evaluate.py, this does not require a pre-tensorized dev/train
 split under the config's data_dir -- it tensorizes the given file on the fly.
+
+Thesis: utility script; no result reported in the thesis depends on it.
+Run (from the repo root):
+    python analysis/predict.py <config_name> <saved_suffix> <gpu_id> <input.conllu> <output.conllu>
+    <saved_suffix> is the part of the checkpoint name between "model_" and ".bin".
+Reads:  the checkpoint of the config and the input .conllu file.
+Writes: the output .conllu file with the predicted coreference entities.
 """
 import argparse
 import logging
@@ -25,6 +32,7 @@ logger = logging.getLogger()
 
 
 def predict_file(conf, device, model, input_path, output_path):
+    """Predict the clusters of every document in input_path and write them to output_path as CoNLL-U."""
     tensorizer = Tensorizer(conf)  # owns the one tokenizer instance, reused for subtokenizing below
     max_sentences = conf['max_training_sentences'] if 'max_pred_sentences' not in conf else conf['max_pred_sentences']
 

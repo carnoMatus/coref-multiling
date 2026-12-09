@@ -14,8 +14,12 @@ trained/evaluated against (the .jsonlines files), matching what
 error_analysis.py calls "gold" -- not the raw CoNLL-U, which also encodes
 bridging relations that aren't part of these flat identity clusters.
 
-Usage (from the repo root):
-    python analysis/error_analysis/dump_cluster_html.py train_exp3_base --out clusters.html
+Thesis: supporting tool for reading the gold annotation; no reported number depends on it.
+Run (from the repo root):
+    python analysis/error_analysis/dump_cluster_html.py <config_name> --out <file.html>
+    e.g. python analysis/error_analysis/dump_cluster_html.py train_exp3_base --out clusters.html
+Reads:  the train and dev .jsonlines and .conllu files of the config.
+Writes: one HTML page with all documents.
 """
 import argparse
 import html
@@ -106,6 +110,7 @@ def strip_special_tokens(tokens, subtoken_map, clusters, special_tokens):
 
 
 def render_doc(tokenizer, example, word_flags, dark=False):
+    """HTML text of one document with its gold clusters highlighted."""
     tokens = list(itertools.chain.from_iterable(example['sentences']))
     tokens, subtoken_map, clusters = strip_special_tokens(
         tokens, example['subtoken_map'], example['clusters'], tokenizer.all_special_tokens)
@@ -131,6 +136,7 @@ def render_doc(tokenizer, example, word_flags, dark=False):
 
 
 def dump(jsonl_paths, conllu_paths, config_name, out_path):
+    """Write all documents of the given .jsonlines files to out_path as one HTML page."""
     conf = util.initialize_config(config_name)
     tokenizer = AutoTokenizer.from_pretrained(conf['bert_tokenizer_name'])
 

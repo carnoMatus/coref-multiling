@@ -1,11 +1,16 @@
-"""Gold mention length distribution, in mBERT subtokens, used to pick experiment 3's
-max_span_width conditions. `clusters` in the preprocessed .jsonlines already stores
-mention spans in subtoken coordinates -- the same unit max_span_width operates on in
-model.py -- so reading them straight from there needs no re-tokenization and matches
-exactly what the model sees. Reports, for a range of candidate widths, what fraction of
-gold mentions on the training set each width would cover.
+"""Gold mention length distribution of Czech-PDT (train), in mBERT subtokens.
 
-Run: python analysis/analyze_span_width.py
+Used to pick the max_span_width conditions of Experiment 3. `clusters` in the
+preprocessed .jsonlines already stores mention spans in subtoken coordinates -- the same
+unit max_span_width operates on in model.py -- so reading them straight from there needs
+no re-tokenization and matches exactly what the model sees. Reports, for a range of
+candidate widths, what fraction of gold mentions on the training set each width would
+cover.
+
+Thesis: Experiment 3, table of gold mention and sentence length percentiles.
+Run (from the repo root): python analysis/analyze_span_width.py
+Reads:  the preprocessed Czech-PDT train .jsonlines file (PATH below).
+Writes: nothing; prints the percentiles and the coverage per width to the console.
 """
 import json
 

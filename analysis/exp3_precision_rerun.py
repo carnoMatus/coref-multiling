@@ -3,6 +3,12 @@ per-condition mention-precision diagnostics (candidate-stage and post-pruning-st
 hit rates) that run.py's evaluate() did not yet log when those runs originally trained.
 official=False skips the slow external CorefUD scorer, so the MUC/B3/CEAFe/CoNLL scores
 already known from the original runs are untouched; this only adds the extra logging.
+
+Thesis: Experiment 3 results, the post-pruning recall and precision columns.
+Run (from the repo root): python analysis/exp3_precision_rerun.py <gpu_id>
+Reads:  the Experiment 3 checkpoints listed in CONDITIONS (not included in the
+        repository) and the dev data of each config.
+Writes: nothing; the diagnostics are printed to the console.
 """
 import sys
 import os
@@ -24,6 +30,7 @@ CONDITIONS = [
 
 
 def main(gpu_id):
+    """Print the mention recall and precision diagnostics of every Experiment 3 condition."""
     for config_name, suffix in CONDITIONS:
         print(f"\n=== {config_name} (checkpoint {suffix}) ===")
         runner = Runner(config_name, gpu_id)
