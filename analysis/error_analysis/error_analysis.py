@@ -11,6 +11,7 @@ mentions.
 Thesis: Qualitative Error Analysis (the sampled errors of the baseline and the final configuration).
 Run (from the repo root):
     python analysis/error_analysis/error_analysis.py <config_name> <saved_suffix> <gpu_id> [--total-errors N] [--out FILE]
+    --total-errors is the number of sampled errors (default 100).
     <saved_suffix> is the part of the checkpoint name between "model_" and ".bin".
 Reads:  the checkpoint of the config and its preprocessed dev data.
 Writes: a JSON file with the error counts and the sampled errors, which
