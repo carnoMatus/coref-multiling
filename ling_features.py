@@ -16,8 +16,6 @@ span qualify; the one with the smallest depth wins, ties go to the leftmost. Emp
 punctuation come last, whatever their depth. More than one
 qualifying word means the span is "head-ambiguous" (see log_head_ambiguity).
 """
-import sys
-import json
 import collections
 import numpy as np
 
@@ -222,49 +220,3 @@ def agreement_features(top_morph, top_has_head, top_antecedent_idx):
         agree = (a & b).any(dim=2)
         features += [known & agree, known & torch.logical_not(agree), torch.logical_not(known)]
     return torch.stack(features, dim=2).to(torch.float)
-
-
-# ---------------------------------------------------------------------------
-# Standalone gold-mention check:  python ling_features.py <data_dir>/<lang>-dev.512.jsonlines
-# ---------------------------------------------------------------------------
-
-def gold_head_report(jsonlines_path, max_width=30, num_examples=15):
-    import torch
-    total, ambiguous, differing, no_head, too_wide = 0, 0, 0, 0, 0
-    examples = []
-    with open(jsonlines_path) as f:
-        for line in f:
-            doc = json.loads(line)
-            ling = torch.tensor(doc['ling'], dtype=torch.long)
-            spans = [tuple(m) for m in (m for c in doc['clusters'] for m in c)]
-            too_wide += sum(1 for s, e in spans if e - s >= max_width)
-            spans = [(s, e) for s, e in spans if e - s < max_width]
-            if not spans:
-                continue
-            starts = torch.tensor([s for s, _ in spans])
-            ends = torch.tensor([e for _, e in spans])
-            head_pos, has_head, num_qual, qualifies = find_span_heads(ling, starts, ends, max_width)
-            amb = num_qual > 1
-            diff = ambiguous_with_different_tags(ling, starts, qualifies, head_pos) & amb
-            total += len(spans)
-            ambiguous += amb.sum().item()
-            differing += diff.sum().item()
-            no_head += (~has_head).sum().item()
-            if len(examples) < num_examples:
-                subtokens = [t for seg in doc['sentences'] for t in seg]
-                for i in torch.nonzero(amb).flatten().tolist():
-                    s, e = spans[i]
-                    quals = [subtokens[s + o] for o in torch.nonzero(qualifies[i]).flatten().tolist()]
-                    examples.append('%s: "%s" -> head "%s"; qualifying: %s' % (
-                        doc['doc_key'], ' '.join(subtokens[s:e + 1]), subtokens[head_pos[i]], quals))
-                    if len(examples) >= num_examples:
-                        break
-    print('Gold mentions (width < %d): %d; skipped (too wide): %d' % (max_width, total, too_wide))
-    print('Head-ambiguous: %d (%.2f%%); of those with differing tags: %d; no head: %d' % (
-        ambiguous, 100 * ambiguous / max(total, 1), differing, no_head))
-    for example in examples:
-        print('  ' + example)
-
-
-if __name__ == '__main__':
-    gold_head_report(sys.argv[1])
