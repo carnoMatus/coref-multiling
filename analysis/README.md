@@ -12,7 +12,7 @@ All commands are run **from the repository root**.
 | `exp3_precision_rerun.py` | Re-runs the Experiment 3 checkpoints to print mention recall and precision after pruning | Experiment 3 results |
 | `error_analysis/error_analysis.py` | Classifies every gold mention of the dev set (correct, false new, false link, wrong link) and saves a sample of the errors with their ranked antecedent candidates as JSON | Qualitative Error Analysis |
 | `error_analysis/visualize_errors.py` | Turns that JSON into an HTML page with highlighted mentions and score bars | Qualitative Error Analysis, appendix screenshots |
-| `error_analysis/dump_cluster_html.py` | Renders a whole corpus as HTML with the gold clusters highlighted | Supporting tool, no reported result |
+| `error_analysis/dump_cluster_html.py` | Renders a whole corpus as HTML with gold mentions coloured by cluster (nested and overlapping mentions are not drawn) | Supporting tool, no reported result |
 | `predict.py` | Predicts coreference for a raw `.conllu` file with a trained checkpoint | Utility, no reported result |
 | `error_analysis/coref_io.py`, `error_analysis/prodrop.py` | Helpers used by the error-analysis scripts | Not run directly |
 
@@ -41,6 +41,6 @@ Arguments used by several scripts:
 
 ## What the scripts need
 
-* **Code from the baseline system.** The scripts import `run.py`, `tensorize.py`, `preprocess.py`, `util.py` and `udapi_io.py` from the repository root. They come from the baseline system (see the README in the root) and are not part of this folder, so the scripts do not run without them.
-* **Python packages.** Those of `requirements.txt` in the root, plus `udapi`.
-* **Data and checkpoints, not included in the repository.** The scripts read the preprocessed CorefUD 1.4 data under `data_dir` (set in `experiments.conf`) and trained checkpoints. `exp3_precision_rerun.py` lists the exact checkpoints of the Experiment 3 runs in its `CONDITIONS`, so it can only be re-run with those files.
+* **Code from the baseline system.** The scripts import `run.py`, `tensorize.py`, `preprocess.py`, `util.py` and `udapi_io.py` from the project root. These belong to the baseline system, with the thesis changes applied (see the README in the root), so the scripts do not run without them.
+* **Python packages.** Those listed under Requirements in the README in the root.
+* **Data and checkpoints, not included.** The scripts read the preprocessed CorefUD 1.4 data under `data_dir` (set in `experiments.conf`) and trained checkpoints. `exp3_precision_rerun.py` lists the exact checkpoints of the Experiment 3 runs in its `CONDITIONS`, so it can only be re-run with those files.
