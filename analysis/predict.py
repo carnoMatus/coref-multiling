@@ -3,7 +3,8 @@ Entity= annotations needed) and write out a .conllu with predicted coreference
 entities. Unlike evaluate.py, this does not require a pre-tensorized dev/train
 split under the config's data_dir -- it tensorizes the given file on the fly.
 
-Thesis: utility script; no result reported in the thesis depends on it.
+Made to produce the prediction files for a Codabench submission (one input file per call).
+Thesis: no result reported in the thesis depends on it.
 Run (from the repo root):
     python analysis/predict.py <config_name> <saved_suffix> <gpu_id> <input.conllu> <output.conllu>
     <saved_suffix> is the part of the checkpoint name between "model_" and ".bin".

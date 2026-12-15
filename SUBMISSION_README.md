@@ -50,19 +50,37 @@ git apply changes.patch
 
 ## Requirements
 
-* Python 3 with `torch`, `transformers`, `numpy`, `scipy`, `pyhocon`, `udapi`, `tensorflow`
-  and `tensorboard`. The `requirements.txt` of the baseline system is out of date.
+* Python 3 (the runs used 3.10, as far as the installed packages show) with these packages. The
+  versions are the ones the thesis experiments ran with:
+
+  | Package | Version | Used for |
+  |---|---|---|
+  | `torch` | 2.9.0 | model, training, TensorBoard writer |
+  | `transformers` | 4.40.0 | encoders and tokenizers |
+  | `numpy` | 1.26.4 | |
+  | `scipy` | 1.15.3 | `linear_sum_assignment` in `metrics.py` |
+  | `pyhocon` | 0.3.61 | reading `experiments.conf` |
+  | `tensorboard` | 2.10.1 | `torch.utils.tensorboard` |
+  | `tensorflow` | 2.10.0 | imported in `run.py` (to hide the GPU from it) |
+  | `udapi` | commit `836ce88` of `github.com/udapi/udapi-python` | reading and writing CorefUD files |
+
+  Install udapi with `pip install git+https://github.com/udapi/udapi-python@836ce88222d085962a17a20a2a2fda0de90ce462`.
+  The `requirements.txt` of the baseline system is out of date (torch 1.4.0, transformers 2.4.1)
+  and is not used. The other packages that `pip freeze` lists on the training machine (for
+  example `spacy`, `scikit-learn`, `torchvision`) are not imported by this code.
 * The official scorer, cloned into the project root:
   `git clone https://github.com/ufal/corefud-scorer`
-* [CorefUD 1.4](https://hdl.handle.net/11234/1-6108). The data and the trained models are not
-  included.
+* [CorefUD 1.4](https://hdl.handle.net/11234/1-6108). The data, the trained models and their
+  predictions are not included; the training logs are, see [Logs](#logs).
 
 ## Configurations and the thesis
 
 Which configuration in `experiments.conf` produced which row of the thesis tables.
 
-**Baseline.** The baseline reported in the thesis is the mean of five runs of the baseline
-setup, the one in `train_exp2_czech_pdt`. The "Baseline" rows of the result tables refer to it.
+**Baseline.** The baseline reported in the thesis is the mean of five runs of the same setup:
+`train_mbert_czech_rr`, `train_exp2_czech_pdt`, `train_exp3_base`, `train_exp4_rep1` and
+`train_exp5_baseline`, in this order Runs 1 to 5 of the thesis. The "Baseline" rows of the result
+tables refer to this mean.
 
 **Experiment 1, encoders** (`rr` marks the re-run on CorefUD 1.4)
 
@@ -145,8 +163,9 @@ python run.py <config> <gpu_id>
 | Final configuration | `train_final_xlmr_multilingual` | Multilingual, see below |
 
 The configurations with `language = joined` read `joined-train.conllu` and `joined-dev.conllu`.
-`joined-dev.conllu` is the Czech-PDT dev file. `joined-train.conllu` is a concatenation of
-CorefUD 1.4 train files:
+`joined-dev.conllu` is the Czech-PDT dev file. Both files are made by hand in the `data_dir` of
+the configuration before running `preprocess.py`: copy `cs_pdt-corefud-dev.conllu` to
+`joined-dev.conllu`, and make `joined-train.conllu` by concatenating CorefUD 1.4 train files:
 
 | Configuration | Train files concatenated |
 |---|---|
@@ -159,3 +178,44 @@ CorefUD 1.4 train files:
 | `train_final_xlmr_multilingual` | all datasets |
 
 `train_exp2_czech_pdt` uses the Czech-PDT files directly, without concatenation.
+
+## Logs
+
+`logs/` contains the training log of each run reported in the thesis, in one folder per
+configuration (`logs/<configuration>/log_<date>.txt`). They are the source of the numbers in the
+thesis tables.
+
+Each log starts with the full configuration. During training it reports the loss every 100
+steps and the dev score (`Eval_Avg_F1`) every 1,000 steps. At the end, the official scorer is run
+on two prediction files: `*_predictions.conllu` (the last checkpoint) and
+`*_predictions-best.conllu` (the best checkpoint on the dev set). Each file is scored twice,
+first without singletons and then with them (`Official result with singletons`). The CoNLL F1
+in the thesis is the `CoNLL score` line of the first block after
+`Official result for ...predictions-best.conllu`.
+
+Some logs need a note:
+
+* Czert-B is excluded from the Experiment 1 comparison because of unstable training.
+  `train_czert_czech` holds the three earlier attempts on CorefUD 1.0 (encoder learning rates
+  1e-5, 5e-6 and 3e-6). Only the first ran to the end; the other two were stopped early. The
+  configuration of these runs is no longer in `experiments.conf`, but each log starts with its
+  full settings. `train_czert_czech_rr` is the re-run on CorefUD 1.4.
+* In the `train_exp3_*` folders, the shorter logs dated `Sep14` are re-runs of the trained
+  checkpoints that print the mention recall and precision
+  (`analysis/exp3_precision_rerun.py`). The lines start with `Mention recall diagnostics` and
+  `Mention precision diagnostics`. The training log of the baseline, `train_exp3_base`, was
+  written before the precision output existed. Its precision in the thesis (28.20%) is the
+  19,341 gold mentions of the post-pruning recall line, divided by the 68,589 spans kept after
+  pruning, a number that is the same in all baseline-type logs.
+* The four Experiment 5 feature runs (`train_exp5_pos`, `train_exp5_morph`, `train_exp5_combined`,
+  `train_exp5_agreement`) also log `Head ambiguity` lines at every evaluation
+  (`log_head_ambiguity = true`). A span is head-ambiguous when more than one of its words has its
+  dependency parent outside the span, so the tie-breaking rule of Experiment 5 (closest to the
+  root, then leftmost) has to choose. The lines give this share for all candidate spans, for the
+  top spans kept after pruning and for the gold mentions (about 0.6% on the Czech-PDT dev set),
+  and how many of them would get different features from a different choice. They are a check of
+  the design only and do not affect any score; the thesis does not report them.
+* `logs/error_analysis/` holds the output of `analysis/error_analysis/error_analysis.py` and
+  `visualize_errors.py` for the two models of the Qualitative Error Analysis: the baseline
+  (`train_mbert_czech_rr`, best checkpoint at step 99,000) and the final configuration
+  (`train_final_xlmr_multilingual`, best checkpoint at step 285,000).

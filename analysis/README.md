@@ -12,8 +12,8 @@ All commands are run **from the repository root**.
 | `exp3_precision_rerun.py` | Re-runs the Experiment 3 checkpoints to print mention recall and precision after pruning | Experiment 3 results |
 | `error_analysis/error_analysis.py` | Classifies every gold mention of the dev set (correct, false new, false link, wrong link) and saves a sample of the errors with their ranked antecedent candidates as JSON | Qualitative Error Analysis |
 | `error_analysis/visualize_errors.py` | Turns that JSON into an HTML page with highlighted mentions and score bars | Qualitative Error Analysis, appendix screenshots |
-| `error_analysis/dump_cluster_html.py` | Renders a whole corpus as HTML with gold mentions coloured by cluster (nested and overlapping mentions are not drawn) | Supporting tool, no reported result |
-| `predict.py` | Predicts coreference for a raw `.conllu` file with a trained checkpoint | Utility, no reported result |
+| `error_analysis/dump_cluster_html.py` | Renders the documents of a configuration as one readable HTML page with the gold mentions coloured by cluster. Used to read the full text around the sampled errors; nested and overlapping mentions are not drawn, so it is for reading only | Qualitative Error Analysis (reading aid), no reported result |
+| `predict.py` | Predicts coreference for one raw `.conllu` file (no gold annotation needed) with a trained checkpoint and writes a `.conllu` with the predicted entities. Made to produce the prediction files for a Codabench submission | No reported result yet |
 | `error_analysis/coref_io.py`, `error_analysis/prodrop.py` | Helpers used by the error-analysis scripts | Not run directly |
 
 ## Typical use
@@ -24,6 +24,22 @@ Error analysis, in two steps:
 python analysis/error_analysis/error_analysis.py <config_name> <saved_suffix> <gpu_id> --total-errors 100 --out errors.json
 python analysis/error_analysis/visualize_errors.py errors.json <config_name> --out errors.html
 ```
+
+Reading the full documents around the errors (reading aid, not a result):
+
+```
+python analysis/error_analysis/dump_cluster_html.py <config_name> --out clusters.html
+```
+
+Predicting a raw file, for example for a shared-task submission:
+
+```
+python analysis/predict.py <config_name> <saved_suffix> <gpu_id> <input.conllu> <output.conllu>
+```
+
+The input needs no `Entity=` annotation. One file is predicted per call, so run it once for each
+file to submit. The output is a CorefUD `.conllu` file with the predicted entities. The result of
+the submission is not part of the thesis.
 
 The Experiment 3 analyses:
 

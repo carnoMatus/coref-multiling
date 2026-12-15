@@ -14,7 +14,9 @@ trained/evaluated against (the .jsonlines files), matching what
 error_analysis.py calls "gold" -- not the raw CoNLL-U, which also encodes
 bridging relations that aren't part of these flat identity clusters.
 
-Thesis: supporting tool for reading the gold annotation; no reported number depends on it.
+Thesis: reading aid used with the error analysis, to see the full text around the sampled errors;
+no reported number depends on it. Nested and overlapping mentions are not drawn, so it is for
+reading only.
 Run (from the repo root):
     python analysis/error_analysis/dump_cluster_html.py <config_name> --out <file.html>
     e.g. python analysis/error_analysis/dump_cluster_html.py train_exp3_base --out clusters.html
