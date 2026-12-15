@@ -81,7 +81,7 @@ def classify(span, predicted_antecedent, span_to_cluster, non_anaphoric):
     return 'correct' if antecedent_cluster == gold_cluster else 'wrong_link'
 
 
-def run_error_analysis(config_name, saved_suffix, gpu_id, max_errors=None, total_errors=None,
+def run_error_analysis(config_name, saved_suffix, gpu_id, total_errors=100,
                         top_k=10, out_path=None, seed=0):
     """Run inference on the dev set, classify every gold mention and save a sample of the
     errors, each with its ranked antecedent candidates, to a JSON file."""
@@ -175,14 +175,9 @@ def run_error_analysis(config_name, saved_suffix, gpu_id, max_errors=None, total
     summary = {outcome: len(cases) for outcome, cases in errors.items()}
     summary['correct'] = num_correct
 
-    # A fixed total budget is split across categories by their true proportion (a
-    # category that's 80% of all errors still looks like 80% of the sample); a
-    # per-category cap instead forces every category to the same size, hiding
-    # their true ratio -- see apportion()'s docstring for why that needs care.
-    if total_errors is not None:
-        keep_n = apportion({o: len(c) for o, c in errors.items()}, total_errors)
-    else:
-        keep_n = {o: max_errors if max_errors is not None else 20 for o in errors}
+    # A fixed total budget is split across categories by their true proportion -- a
+    # category that's 80% of all errors still looks like 80% of the sample.
+    keep_n = apportion({o: len(c) for o, c in errors.items()}, total_errors)
 
     rng = random.Random(seed)
     for outcome, cases in errors.items():
@@ -206,13 +201,9 @@ if __name__ == '__main__':
     parser.add_argument('config_name')
     parser.add_argument('saved_suffix')
     parser.add_argument('gpu_id', type=int)
-    sampling = parser.add_mutually_exclusive_group()
-    sampling.add_argument('--max-errors', type=int,
-                           help='cap EACH error category independently to this many cases '
-                                '(default 20; categories end up equal-sized, hiding their true ratio)')
-    sampling.add_argument('--total-errors', type=int,
-                           help='keep this many cases TOTAL, split across categories in proportion '
-                                'to how common each actually is (fair to the true mistake ratio)')
+    parser.add_argument('--total-errors', type=int, default=100,
+                         help='keep this many cases TOTAL, split across categories in proportion '
+                              'to how common each actually is (fair to the true mistake ratio)')
     parser.add_argument('--top-k', type=int, default=10, help='candidates to keep per ranking')
     parser.add_argument('--out', help='output JSON path')
     parser.add_argument('--seed', type=int, default=0, help='random seed for sampling which cases to keep')
@@ -220,7 +211,6 @@ if __name__ == '__main__':
 
     run_error_analysis(
         args.config_name, args.saved_suffix, args.gpu_id,
-        max_errors=args.max_errors,
         total_errors=args.total_errors,
         top_k=args.top_k,
         out_path=args.out,
