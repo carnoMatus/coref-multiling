@@ -256,19 +256,18 @@ index 31163d9..5e197b2 100644
 +  task_learning_rate = 8e-4
 +}
 diff --git a/metrics.py b/metrics.py
-index 129d19c..b88c6af 100644
+index 129d19c..1e6f075 100644
 --- a/metrics.py
 +++ b/metrics.py
-@@ -4,7 +4,7 @@ from __future__ import print_function
+@@ -4,7 +4,6 @@ from __future__ import print_function
  
  import numpy as np
  from collections import Counter
 -from sklearn.utils.linear_assignment_ import linear_assignment
-+#from sklearn.utils.linear_assignment_ import linear_assignment
  from scipy.optimize import linear_sum_assignment
  
  
-@@ -125,9 +125,9 @@ def ceafe(clusters, gold_clusters):
+@@ -125,9 +124,9 @@ def ceafe(clusters, gold_clusters):
      for i in range(len(gold_clusters)):
          for j in range(len(clusters)):
              scores[i, j] = phi4(gold_clusters[i], clusters[j])
