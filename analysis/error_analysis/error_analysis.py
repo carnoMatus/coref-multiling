@@ -1,12 +1,11 @@
 """Per-mention antecedent-score dump for error analysis (inference only, no training).
 
-For every gold mention in the dev split, shows the model's full ranked list of
-candidate antecedents (not just the winning one) and classifies the mention as
+Classifies every gold mention of the dev split that survives span pruning as
 correct / false_new (missed link) / false_link (linked but gold says no link) /
-wrong_link (linked to the wrong antecedent). Mentions the model predicted that
-are not gold mentions at all (pure mention-detection false positives) are out
-of scope here; this only explains linking decisions on spans gold agrees are
-mentions.
+wrong_link (linked to the wrong antecedent), and saves a sample of the errors, each
+with its highest-scoring candidate antecedents (10 by default), not just the winning
+one. Mention-detection errors are out of scope: gold mentions removed by pruning and
+kept spans that are not gold mentions are not counted.
 
 Thesis: Qualitative Error Analysis (the sampled errors of the baseline and the final configuration).
 Run (from the repo root):

@@ -1,10 +1,9 @@
-"""Render a whole CorefUD-derived corpus as HTML with gold coreference clusters
+"""Render the train and dev documents of a configuration as HTML with gold coreference clusters
 colour-highlighted, one colour per cluster, within running readable text.
 
 Clusters are coloured per document, not globally -- colour only needs to
-disambiguate clusters within the document a reader is looking at. But a
-document's cluster count (median ~20, up to 200+ in this corpus) exceeds the
-~8 hues a reader can reliably tell apart at a glance, so beyond the first 8
+disambiguate clusters within the document a reader is looking at. A document can
+have more clusters than the 8 colours of the palette, so beyond the first 8
 clusters per document, colours repeat and every highlighted mention also gets
 a small printed index number as a second, unambiguous encoding of which
 cluster it belongs to.
@@ -15,7 +14,7 @@ error_analysis.py calls "gold" -- not the raw CoNLL-U, which also encodes
 bridging relations that aren't part of these flat identity clusters.
 
 Thesis: reading aid used with the error analysis, to see the full text around the sampled errors;
-no reported number depends on it. Nested and overlapping mentions are not drawn, so it is for
+no reported number depends on it. Singletons and nested or overlapping mentions are not drawn, so it is for
 reading only.
 Run (from the repo root):
     python analysis/error_analysis/dump_cluster_html.py <config_name> --out <file.html>
@@ -71,9 +70,9 @@ sub.cid { font-size: 0.65em; color: #52514e; margin-left: 1px; }
 
 
 def kept_spans(clusters):
-    """Clusters sorted by first mention; overlapping mentions from different
-    clusters are pruned greedily (kept earliest-starting first) since HTML
-    can't render crossing/overlapping highlights."""
+    """Mentions to draw (single-mention clusters are left out); overlapping ones are pruned
+    greedily (the earliest-starting one is kept) since HTML can't render crossing/overlapping
+    highlights."""
     clusters = [c for c in clusters if len(c) >= 2]
     clusters = sorted(clusters, key=lambda c: min(tuple(m) for m in c))
 

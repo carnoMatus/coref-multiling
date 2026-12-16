@@ -311,7 +311,8 @@ class Runner:
         return f * 100, metrics
 
     def _count_gold_head_ambiguity(self, ling, gold_clusters, head_stats):
-        """ Experiment 5: head ambiguity of gold mentions, on the full-document ling tensor """
+        """ Experiment 5: add one document's head-ambiguity counts of gold mentions to head_stats.
+        ling covers the whole document; mentions wider than max_span_width are skipped. """
         max_width = self.config['max_span_width']
         spans = [tuple(m) for m in util.flatten(gold_clusters) if m[1] - m[0] < max_width]
         if not spans:

@@ -11,6 +11,10 @@ The baseline system is [ondfa/coref-multiling](https://github.com/ondfa/coref-mu
 which is itself based on [lxucs/coref-hoi](https://github.com/lxucs/coref-hoi) (Xu and Choi,
 EMNLP 2020). It is distributed under the Apache License 2.0.
 
+The code written for the thesis is released under the MIT License (`LICENSE`), including the
+modifications in `changes.patch`. The lines of the baseline system that appear in the patch
+remain under the Apache License 2.0 (`LICENSE-APACHE`).
+
 ## Contents
 
 | File | Content |
@@ -18,6 +22,8 @@ EMNLP 2020). It is distributed under the Apache License 2.0.
 | `changes.patch` | All changes to files of the baseline system |
 | `ling_features.py` | New module: linguistic features of Experiment 5 |
 | `analysis/` | New scripts for the experiment analyses and the error analysis, see [Analysis scripts](#analysis-scripts) and `analysis/README.md` |
+| `LICENSE` | MIT License, for the code written for the thesis |
+| `LICENSE-APACHE` | Apache License 2.0, for the lines of the baseline system |
 
 `changes.patch` is a standard Git patch. Lines starting with `+` were added, lines starting
 with `-` were removed or replaced, and the remaining lines are unchanged code of the baseline

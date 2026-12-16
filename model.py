@@ -133,7 +133,7 @@ class CorefModel(nn.Module):
             assert gold_ends is not None
             do_loss = True
 
-        # experiment 3 context param
+        # Experiment 3: optional extra context for the encoder
         context_window = conf.get('context_window_subtokens', 0)
         if context_window and context_window > 0:
             mention_doc = self._encode_with_context_window(input_ids, input_mask, sentence_len, context_window)
@@ -383,19 +383,13 @@ class CorefModel(nn.Module):
         return [candidate_starts, candidate_ends, candidate_mention_scores, top_span_starts, top_span_ends, top_antecedent_idx, top_antecedent_scores], loss
 
     def _encode_with_context_window(self, input_ids, input_mask, sentence_len, context_window):
-        """ Encode each segment together with up to `context_window` extra subtokens borrowed
-        from the immediately preceding/following segment, then slice the output back down to
-        exactly the original per-segment token layout (same shape/order as a plain
-        self.bert(input_ids) call).
+        """ Encode each segment with up to `context_window` subtokens of extra context on each side,
+        taken from the previous and next segment, and return embeddings in the original segment
+        layout (same shape as the plain self.bert output; the extra subtokens are cut off again).
 
-        This only widens what the encoder attends to; it never changes sentence_map,
-        subtoken_map, gold-span indices, or candidate-span indices, all of which are computed
-        from the original non-overlapping segments elsewhere in preprocess.py/tensorize.py. A
-        document's first/last segment simply gets less (or no) context on the missing side.
-
-        CLS/SEP representations are recomputed from the extended window rather than kept
-        identical to the context_window=0 case; this is harmless downstream because CLS/SEP
-        never coincide with a gold mention span.
+        Only the encoder sees the extra context; spans and their indices do not change.
+        Neighbors come from the input tensor, so the first and last segment of a training or
+        prediction chunk have context on one side at most.
         """
         assert context_window > 0
         device = self.device

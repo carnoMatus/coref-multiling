@@ -192,7 +192,7 @@ def find_span_heads(ling, starts, ends, max_width):
 
 def ambiguous_with_different_tags(ling, starts, qualifies, head_pos):
     """ Among head-ambiguous spans: does any qualifying word carry different UPOS/FEATS than the
-    chosen head, i.e. did the tie-breaker change the feature vector? [num spans] bool """
+    chosen head, i.e. could another choice of head have given a different feature vector? [num spans] bool """
     import torch
     max_width = qualifies.shape[1]
     num_subtokens = ling.shape[0]

@@ -184,7 +184,8 @@ class Tensorizer:
 
     def truncate_example(self, input_ids, input_mask, speaker_ids, sentence_len, genre, sentence_map, is_training,
                          gold_starts=None, gold_ends=None, gold_mention_cluster_map=None, sentence_offset=None, ling=None):
-        """ ling (Experiment 5), when given, is truncated too and appended as the last element """
+        """ ling (Experiment 5), when given, is cut to the same segments, its parent positions are
+        shifted to match, and it is appended as the last element of the result. """
         if ling is not None:
             sent_offset = sentence_offset
             if sent_offset is None:

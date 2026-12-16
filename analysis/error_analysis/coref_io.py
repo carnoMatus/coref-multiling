@@ -1,11 +1,6 @@
-"""Lightweight .jsonlines helpers shared by the error-analysis tools.
+"""Helpers for reading the preprocessed .jsonlines files.
 
-No model/training dependency (no torch, no run.Runner) -- importing this from
-a display-only tool like visualize_errors.py or dump_cluster_html.py must
-never drag in the GPU/training stack the way importing error_analysis.py
-itself would.
-
-Used by: error_analysis.py, visualize_errors.py, dump_cluster_html.py (not run directly).
+Used by error_analysis.py, visualize_errors.py and dump_cluster_html.py (not run directly).
 """
 import itertools
 import json

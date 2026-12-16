@@ -1,4 +1,4 @@
-"""Render error_analysis.py's JSON output as an HTML page (saliency-style highlights).
+"""Render error_analysis.py's JSON output as an HTML page (highlighted mentions and score bars).
 
 For each error case, shows the mention, predicted antecedent and nearest gold
 antecedent as one continuous passage, plus a score bar for the ranked candidate list. Pro-drop

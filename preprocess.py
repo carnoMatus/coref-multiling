@@ -273,7 +273,8 @@ def split_into_segments(document_state: DocumentState, max_seg_len, constraints1
 
 
 def get_document(doc_key, language, seg_len, tokenizer, udapi_document=None, ling_stats=None):
-    """ Process raw input to finalized documents; ling_stats (a Counter) enables Experiment 5 features """
+    """ Process raw input to finalized documents. If ling_stats (a Counter) is given, also add the
+    "ling" field of Experiment 5 (needs udapi_document) and count into ling_stats. """
     document_state = DocumentState(doc_key)
     word_idx = -1
 

@@ -9,9 +9,9 @@ All commands are run **from the repository root**.
 | `analyze_span_width.py` | Gold mention length percentiles and how many mentions each `max_span_width` covers | Experiment 3, length percentiles table |
 | `analyze_sentence_len.py` | Gold sentence length percentiles | Experiment 3, length percentiles table |
 | `exp3_precision_rerun.py` | Re-runs the Experiment 3 checkpoints to print mention recall and precision after pruning | Experiment 3 results |
-| `error_analysis/error_analysis.py` | Classifies every gold mention of the dev set (correct, false new, false link, wrong link) and saves a sample of the errors with their ranked antecedent candidates as JSON | Qualitative Error Analysis |
+| `error_analysis/error_analysis.py` | Classifies every gold mention of the dev set that survives span pruning (correct, false new, false link, wrong link) and saves a sample of the errors with their top-ranked antecedent candidates as JSON | Qualitative Error Analysis |
 | `error_analysis/visualize_errors.py` | Turns that JSON into an HTML page with highlighted mentions and score bars | Qualitative Error Analysis, appendix screenshots |
-| `error_analysis/dump_cluster_html.py` | Renders the documents of a configuration as one readable HTML page with the gold mentions coloured by cluster. Used to read the full text around the sampled errors; nested and overlapping mentions are not drawn, so it is for reading only | Qualitative Error Analysis (reading aid), no reported result |
+| `error_analysis/dump_cluster_html.py` | Renders the documents of a configuration as one readable HTML page with the gold mentions coloured by cluster. Used to read the full text around the sampled errors; singletons and nested or overlapping mentions are not drawn, so it is for reading only | Qualitative Error Analysis (reading aid), no reported result |
 | `predict.py` | Predicts coreference for one raw `.conllu` file (no gold annotation needed) with a trained checkpoint and writes a `.conllu` with the predicted entities. Made to produce the prediction files for the CRAC 2026 Codabench submission | Official evaluation of the final configuration |
 | `error_analysis/coref_io.py`, `error_analysis/prodrop.py` | Helpers used by the error-analysis scripts | Not run directly |
 
