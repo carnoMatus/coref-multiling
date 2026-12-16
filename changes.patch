@@ -282,7 +282,7 @@ index 129d19c..b88c6af 100644
      return similarity, len(clusters), similarity, len(gold_clusters)
  
 diff --git a/model.py b/model.py
-index 920db23..40c2418 100644
+index 920db23..9e2583f 100644
 --- a/model.py
 +++ b/model.py
 @@ -3,10 +3,11 @@ import torch.nn as nn
@@ -344,7 +344,7 @@ index 920db23..40c2418 100644
  
 -        # Get token emb
 -        mention_doc, _ = self.bert(input_ids, attention_mask=input_mask)  # [num seg, num max tokens, emb size]
-+        # experiment 3 context param
++        # Experiment 3: optional extra context for the encoder
 +        context_window = conf.get('context_window_subtokens', 0)
 +        if context_window and context_window > 0:
 +            mention_doc = self._encode_with_context_window(input_ids, input_mask, sentence_len, context_window)
@@ -412,24 +412,18 @@ index 920db23..40c2418 100644
                  top_pairwise_slow_scores = torch.squeeze(self.coref_score_ffnn(pair_emb), 2)
                  top_pairwise_scores = top_pairwise_slow_scores + top_pairwise_fast_scores
                  if conf['higher_order'] == 'cluster_merging':
-@@ -334,6 +382,76 @@ class CorefModel(nn.Module):
+@@ -334,6 +382,70 @@ class CorefModel(nn.Module):
  
          return [candidate_starts, candidate_ends, candidate_mention_scores, top_span_starts, top_span_ends, top_antecedent_idx, top_antecedent_scores], loss
  
 +    def _encode_with_context_window(self, input_ids, input_mask, sentence_len, context_window):
-+        """ Encode each segment together with up to `context_window` extra subtokens borrowed
-+        from the immediately preceding/following segment, then slice the output back down to
-+        exactly the original per-segment token layout (same shape/order as a plain
-+        self.bert(input_ids) call).
++        """ Encode each segment with up to `context_window` subtokens of extra context on each side,
++        taken from the previous and next segment, and return embeddings in the original segment
++        layout (same shape as the plain self.bert output; the extra subtokens are cut off again).
 +
-+        This only widens what the encoder attends to; it never changes sentence_map,
-+        subtoken_map, gold-span indices, or candidate-span indices, all of which are computed
-+        from the original non-overlapping segments elsewhere in preprocess.py/tensorize.py. A
-+        document's first/last segment simply gets less (or no) context on the missing side.
-+
-+        CLS/SEP representations are recomputed from the extended window rather than kept
-+        identical to the context_window=0 case; this is harmless downstream because CLS/SEP
-+        never coincide with a gold mention span.
++        Only the encoder sees the extra context; spans and their indices do not change.
++        Neighbors come from the input tensor, so the first and last segment of a training or
++        prediction chunk have context on one side at most.
 +        """
 +        assert context_window > 0
 +        device = self.device
@@ -490,7 +484,7 @@ index 920db23..40c2418 100644
          """ Keep top non-cross-overlapping candidates ordered by scores; compute on CPU because of loop """
          selected_candidate_idx = []
 diff --git a/preprocess.py b/preprocess.py
-index ca9ca49..4276b95 100644
+index ca9ca49..97a3f35 100644
 --- a/preprocess.py
 +++ b/preprocess.py
 @@ -9,6 +9,7 @@ from transformers import BertTokenizer, AutoTokenizer
@@ -501,18 +495,19 @@ index ca9ca49..4276b95 100644
  
  logging.basicConfig(format='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
                      datefmt='%m/%d/%Y %H:%M:%S', level=logging.INFO)
-@@ -271,8 +272,8 @@ def split_into_segments(document_state: DocumentState, max_seg_len, constraints1
+@@ -271,8 +272,9 @@ def split_into_segments(document_state: DocumentState, max_seg_len, constraints1
          prev_token_idx = subtoken_map[-1]
  
  
 -def get_document(doc_key, language, seg_len, tokenizer, udapi_document=None):
 -    """ Process raw input to finalized documents """
 +def get_document(doc_key, language, seg_len, tokenizer, udapi_document=None, ling_stats=None):
-+    """ Process raw input to finalized documents; ling_stats (a Counter) enables Experiment 5 features """
++    """ Process raw input to finalized documents. If ling_stats (a Counter) is given, also add the
++    "ling" field of Experiment 5 (needs udapi_document) and count into ling_stats. """
      document_state = DocumentState(doc_key)
      word_idx = -1
  
-@@ -303,6 +304,9 @@ def get_document(doc_key, language, seg_len, tokenizer, udapi_document=None):
+@@ -303,6 +305,9 @@ def get_document(doc_key, language, seg_len, tokenizer, udapi_document=None):
          document = document_state.finalize_from_udapi(udapi_document)
      else:
          document = document_state.finalize()
@@ -522,7 +517,7 @@ index ca9ca49..4276b95 100644
      return document
  
  
-@@ -312,15 +316,22 @@ def minimize_partition(partition, extension, args, tokenizer):
+@@ -312,15 +317,22 @@ def minimize_partition(partition, extension, args, tokenizer):
      doc_count = 0
      logger.info(f'Minimizing {input_path}...')
  
@@ -547,7 +542,7 @@ index ca9ca49..4276b95 100644
  
  def minimize_language(args):
 diff --git a/run.py b/run.py
-index 0066bb0..a52171e 100644
+index 0066bb0..14731c6 100644
 --- a/run.py
 +++ b/run.py
 @@ -1,8 +1,15 @@
@@ -674,12 +669,13 @@ index 0066bb0..a52171e 100644
          p, r, f = evaluator.get_prf()
          metrics = {'Eval_Avg_Precision': p * 100, 'Eval_Avg_Recall': r * 100, 'Eval_Avg_F1': f * 100}
          for name, score in metrics.items():
-@@ -256,16 +310,31 @@ class Runner:
+@@ -256,16 +310,32 @@ class Runner:
  
          return f * 100, metrics
  
 +    def _count_gold_head_ambiguity(self, ling, gold_clusters, head_stats):
-+        """ Experiment 5: head ambiguity of gold mentions, on the full-document ling tensor """
++        """ Experiment 5: add one document's head-ambiguity counts of gold mentions to head_stats.
++        ling covers the whole document; mentions wider than max_span_width are skipped. """
 +        max_width = self.config['max_span_width']
 +        spans = [tuple(m) for m in util.flatten(gold_clusters) if m[1] - m[0] < max_width]
 +        if not spans:
@@ -707,7 +703,7 @@ index 0066bb0..a52171e 100644
              span_starts, span_ends = span_starts.tolist(), span_ends.tolist()
              antecedent_idx, antecedent_scores = antecedent_idx.tolist(), antecedent_scores.tolist()
              clusters, mention_to_cluster_id, antecedents = model.get_predicted_clusters(span_starts, span_ends, antecedent_idx, antecedent_scores)
-@@ -341,8 +410,6 @@ class Runner:
+@@ -341,8 +411,6 @@ class Runner:
          # return LambdaLR(optimizer, [lr_lambda_bert, lr_lambda_bert, lr_lambda_task, lr_lambda_task])
  
      def save_model_checkpoint(self, model, step):
@@ -717,7 +713,7 @@ index 0066bb0..a52171e 100644
          torch.save(model.state_dict(), path_ckpt)
          logger.info('Saved model to %s' % path_ckpt)
 diff --git a/tensorize.py b/tensorize.py
-index 79eff3b..dfce5b8 100644
+index 79eff3b..1d57591 100644
 --- a/tensorize.py
 +++ b/tensorize.py
 @@ -53,7 +53,11 @@ class CorefDataProcessor:
@@ -733,7 +729,7 @@ index 79eff3b..dfce5b8 100644
          input_ids = torch.tensor(input_ids, dtype=torch.long)
          input_mask = torch.tensor(input_mask, dtype=torch.long)
          speaker_ids = torch.tensor(speaker_ids, dtype=torch.long)
-@@ -165,14 +169,34 @@ class Tensorizer:
+@@ -165,14 +169,35 @@ class Tensorizer:
          gold_starts, gold_ends = self._tensorize_spans(gold_mentions)
          example_tensor = (input_ids, input_mask, speaker_ids, sentence_len, genre, sentence_map, is_training,
                            gold_starts, gold_ends, gold_mention_cluster_map)
@@ -754,7 +750,8 @@ index 79eff3b..dfce5b8 100644
      def truncate_example(self, input_ids, input_mask, speaker_ids, sentence_len, genre, sentence_map, is_training,
 -                         gold_starts=None, gold_ends=None, gold_mention_cluster_map=None, sentence_offset=None):
 +                         gold_starts=None, gold_ends=None, gold_mention_cluster_map=None, sentence_offset=None, ling=None):
-+        """ ling (Experiment 5), when given, is truncated too and appended as the last element """
++        """ ling (Experiment 5), when given, is cut to the same segments, its parent positions are
++        shifted to match, and it is appended as the last element of the result. """
 +        if ling is not None:
 +            sent_offset = sentence_offset
 +            if sent_offset is None:
@@ -770,7 +767,7 @@ index 79eff3b..dfce5b8 100644
          max_sentences = self.config["max_training_sentences"]
          num_sentences = input_ids.shape[0]
          assert num_sentences > max_sentences
-@@ -200,13 +224,13 @@ class Tensorizer:
+@@ -200,13 +225,13 @@ class Tensorizer:
                 is_training, gold_starts, gold_ends, gold_mention_cluster_map
  
      def split_example(self, input_ids, input_mask, speaker_ids, sentence_len, genre, sentence_map, is_training,
