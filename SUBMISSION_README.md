@@ -202,8 +202,7 @@ baseline. Neither the inputs nor the predictions are included.
 
 The scripts behind the experiment analyses and the Qualitative Error Analysis are in `analysis/`.
 They are not needed to train a model. `analysis/README.md` lists each script with the thesis
-section it belongs to, how to run it, and what it needs. The error-analysis output they
-produced for the thesis is in `logs/error_analysis/`, see [Logs](#logs).
+section it belongs to, how to run it, and what it needs.
 
 ## Logs
 
@@ -243,7 +242,3 @@ Some logs need a note:
   top spans kept after pruning and for the gold mentions (about 0.6% on the Czech-PDT dev set),
   and how many of them would get different features from a different choice. They are a check of
   the design only and do not affect any score; the thesis does not report them.
-* `logs/error_analysis/` holds the output of `analysis/error_analysis/error_analysis.py` and
-  `visualize_errors.py` for the two models of the Qualitative Error Analysis: the baseline
-  (`train_mbert_czech_rr`, best checkpoint at step 99,000) and the final configuration
-  (`train_final_xlmr_multilingual`, best checkpoint at step 285,000).
