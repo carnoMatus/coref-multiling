@@ -16,3 +16,4 @@ CLAUDE.local.md
 extra_docs/
 .nfs*
 tools/
+logs/

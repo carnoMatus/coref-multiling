@@ -17,7 +17,7 @@ EMNLP 2020). It is distributed under the Apache License 2.0.
 |---|---|
 | `changes.patch` | All changes to files of the baseline system |
 | `ling_features.py` | New module: linguistic features of Experiment 5 |
-| `analysis/` | New scripts for the experiment analyses and the error analysis, see `analysis/README.md` |
+| `analysis/` | New scripts for the experiment analyses and the error analysis, see [Analysis scripts](#analysis-scripts) and `analysis/README.md` |
 
 `changes.patch` is a standard Git patch. Lines starting with `+` were added, lines starting
 with `-` were removed or replaced, and the remaining lines are unchanged code of the baseline
@@ -25,7 +25,7 @@ system, included to locate the change.
 
 | Patched file | What changed |
 |---|---|
-| `experiments.conf` | New options (off by default) and the configurations of all experiments |
+| `experiments.conf` | Six new options in the shared `best` block, all off by default so the baseline behaviour is unchanged (context window, linguistic features, two logging switches), plus the configurations of all experiments |
 | `model.py` | Context window extension (Experiment 3), linguistic features (Experiment 5) |
 | `run.py` | Mention recall/precision and head ambiguity logging, GPU selection, checkpoints are saved from the first evaluation |
 | `preprocess.py`, `tensorize.py` | Preparation of the linguistic features (Experiment 5) |
@@ -50,8 +50,7 @@ git apply changes.patch
 
 ## Requirements
 
-* Python 3 (the runs used 3.10, as far as the installed packages show) with these packages. The
-  versions are the ones the thesis experiments ran with:
+* Python 3.10.12 with these packages, in the versions used for the thesis experiments:
 
   | Package | Version | Used for |
   |---|---|---|
@@ -65,9 +64,7 @@ git apply changes.patch
   | `udapi` | commit `836ce88` of `github.com/udapi/udapi-python` | reading and writing CorefUD files |
 
   Install udapi with `pip install git+https://github.com/udapi/udapi-python@836ce88222d085962a17a20a2a2fda0de90ce462`.
-  The `requirements.txt` of the baseline system is out of date (torch 1.4.0, transformers 2.4.1)
-  and is not used. The other packages that `pip freeze` lists on the training machine (for
-  example `spacy`, `scikit-learn`, `torchvision`) are not imported by this code.
+  The `requirements.txt` of the baseline system is out of date and is not used.
 * The official scorer, cloned into the project root:
   `git clone https://github.com/ufal/corefud-scorer`
 * [CorefUD 1.4](https://hdl.handle.net/11234/1-6108). The data, the trained models and their
@@ -179,6 +176,29 @@ the configuration before running `preprocess.py`: copy `cs_pdt-corefud-dev.conll
 
 `train_exp2_czech_pdt` uses the Czech-PDT files directly, without concatenation.
 
+## Official evaluation
+
+The official CRAC 2026 scores reported in the thesis are in
+`logs/codabench/scoring_result/scores.json`, as returned by Codabench: the CoNLL F1 of each
+dataset (`cs_pdt` is Czech-PDT, 73.34) and their average (`avg`, 62.7).
+
+The submitted predictions were made with `analysis/predict.py`, using the best checkpoint
+(step 285,000) of `train_final_xlmr_multilingual`, one call per input file:
+
+```
+python analysis/predict.py train_final_xlmr_multilingual <saved_suffix> <gpu_id> <input.conllu> <output.conllu>
+```
+
+The inputs are the CRAC 2026 mini-test files with empty nodes predicted by the organizers'
+baseline. Neither the inputs nor the predictions are included.
+
+## Analysis scripts
+
+The scripts behind the experiment analyses and the Qualitative Error Analysis are in `analysis/`.
+They are not needed to train a model. `analysis/README.md` lists each script with the thesis
+section it belongs to, how to run it, and what it needs. The error-analysis output they
+produced for the thesis is in `logs/error_analysis/`, see [Logs](#logs).
+
 ## Logs
 
 `logs/` contains the training log of each run reported in the thesis, in one folder per
@@ -203,7 +223,9 @@ Some logs need a note:
 * In the `train_exp3_*` folders, the shorter logs dated `Sep14` are re-runs of the trained
   checkpoints that print the mention recall and precision
   (`analysis/exp3_precision_rerun.py`). The lines start with `Mention recall diagnostics` and
-  `Mention precision diagnostics`. The training log of the baseline, `train_exp3_base`, was
+  `Mention precision diagnostics`. The script runs all conditions in one process, so each of these
+  logs also contains the output of the conditions run after its own. Only the lines before the
+  second `Loaded model` line belong to the folder. The training log of the baseline, `train_exp3_base`, was
   written before the precision output existed. Its precision in the thesis (28.20%) is the
   19,341 gold mentions of the post-pruning recall line, divided by the 68,589 spans kept after
   pruning, a number that is the same in all baseline-type logs.
